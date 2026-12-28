@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { clearToken } from "../api.js";
+import { useApplicationNotifications } from "../useApplicationNotifications.js";
+import { useNotifications } from "../useNotifications.js";
+import { ArrivalToasts, NotificationBell } from "./Notifications.jsx";
 
 const NAV_ITEMS = [
   {
@@ -17,12 +20,99 @@ const NAV_ITEMS = [
     ),
   },
   {
+    to: "/notifications",
+    label: "Notifications",
+    // Shows the admin's unread notifications
+    badge: "notifications",
+    icon: (
+      <>
+        <path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 003.4 0" />
+      </>
+    ),
+  },
+  {
     to: "/conversations",
     label: "Chat Conversations",
     icon: (
       <>
         <path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" />
         <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
+      </>
+    ),
+  },
+  {
+    to: "/enquiries",
+    label: "Contact Enquiries",
+    icon: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M3 7l9 6 9-6" />
+      </>
+    ),
+  },
+  {
+    to: "/erp-estimates",
+    label: "ERP Estimates",
+    icon: (
+      <>
+        <rect x="4" y="3" width="16" height="18" rx="2" />
+        <path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2" />
+      </>
+    ),
+  },
+  {
+    to: "/posts",
+    label: "Blog Posts",
+    icon: (
+      <>
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
+      </>
+    ),
+  },
+  {
+    to: "/culture",
+    label: "Culture Photos",
+    icon: (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <circle cx="9" cy="10" r="2" />
+        <path d="M21 16l-5-5-9 9" />
+      </>
+    ),
+  },
+  {
+    to: "/careers",
+    label: "Job Openings",
+    icon: (
+      <>
+        <rect x="3" y="7" width="18" height="13" rx="2" />
+        <path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2M3 13h18" />
+      </>
+    ),
+  },
+  {
+    to: "/job-applications",
+    label: "Job Applications",
+    // Shows the count of applications no admin has opened yet
+    badge: "applications",
+    icon: (
+      <>
+        <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" />
+        <path d="M14 3v5h5" />
+        <circle cx="12" cy="12.5" r="2" />
+        <path d="M8.5 18a3.5 3.5 0 017 0" />
+      </>
+    ),
+  },
+  {
+    to: "/users",
+    label: "Admin Users",
+    icon: (
+      <>
+        <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+        <path d="M9 12l2 2 4-4" />
       </>
     ),
   },
@@ -54,6 +144,19 @@ export default function Layout() {
   const navigate = useNavigate();
   // Phones and tablets: the sidebar slides in over the page
   const [menuOpen, setMenuOpen] = useState(false);
+  // All activity (bell, toasts, tab title, Notifications page) and, separately, job applications
+  // no admin has opened yet (the Job Applications badge, as before)
+  const notifications = useNotifications();
+  const applications = useApplicationNotifications();
+  const badges = { notifications: notifications.unread, applications: applications.unread };
+  const bell = (
+    <NotificationBell
+      unread={notifications.unread}
+      items={notifications.items}
+      onMarkRead={notifications.markRead}
+      onMarkAllRead={notifications.markAllRead}
+    />
+  );
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -113,6 +216,11 @@ export default function Layout() {
             >
               <Icon>{item.icon}</Icon>
               {item.label}
+              {item.badge && badges[item.badge] > 0 && (
+                <span className="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white" aria-label={`${badges[item.badge]} new`}>
+                  {badges[item.badge] > 99 ? "99+" : badges[item.badge]}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -146,12 +254,18 @@ export default function Layout() {
             </Icon>
           </button>
           <img src="/logo.svg" alt="Techzarinfo" width="206" height="41" className="h-6 w-auto" />
+          <div className="ml-auto">{bell}</div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
-          <Outlet />
+        {/* Desktop: the bell sits top right, above the page */}
+        <div className="mx-auto hidden max-w-6xl justify-end px-10 pt-6 lg:flex">{bell}</div>
+
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10 lg:pt-2">
+          <Outlet context={{ notifications }} />
         </main>
       </div>
+
+      <ArrivalToasts arrivals={notifications.arrivals} onDismiss={notifications.dismissArrival} onMarkRead={notifications.markRead} />
     </div>
   );
 }

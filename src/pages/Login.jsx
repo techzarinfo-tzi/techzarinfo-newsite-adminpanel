@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { getToken, login } from "../api.js";
 import { btnPrimary, card, errorBox, input } from "../ui.js";
 
@@ -70,6 +70,9 @@ export default function Login() {
         <button type="submit" className={`${btnPrimary} mt-6 w-full py-3`} disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
         </button>
+        <Link to="/forgot-password" className="mt-5 block text-center text-sm font-semibold text-brand hover:underline">
+          Forgot password?
+        </Link>
       </form>
     </div>
   );

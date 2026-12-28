@@ -21,3 +21,12 @@
 body {
   @apply bg-sky-tint font-sans text-navy antialiased;
 }
+
+/* Rich-text editor content (Tailwind resets headings and lists) */
+.prose-editor h2 { @apply mt-4 mb-2 text-xl font-bold; }
+.prose-editor h3 { @apply mt-3 mb-2 text-lg font-bold; }
+.prose-editor p { @apply my-2; }
+.prose-editor ul { @apply my-2 list-disc pl-6; }
+.prose-editor ol { @apply my-2 list-decimal pl-6; }
+.prose-editor a { @apply text-brand underline; }
+.prose-editor img { @apply h-auto max-w-full; }

@@ -5,11 +5,13 @@ import { card, errorBox } from "../ui.js";
 
 // Totals from the backend's /dashboard endpoint
 const STATS = [
-  { key: "contactCount", label: "Contact enquiries" },
-  { key: "developerCount", label: "Hire a developer requests" },
-  { key: "blogsCount", label: "Blog posts" },
-  { key: "careersCount", label: "Job openings" },
-  { key: "usersCount", label: "Admin users" },
+  { key: "contactCount", label: "Contact enquiries", to: "/enquiries", action: "View enquiries" },
+  { key: "blogsCount", label: "Blog posts", to: "/posts", action: "Manage posts" },
+  { key: "erpEstimatesCount", label: "ERP estimate requests", to: "/erp-estimates", action: "View requests" },
+  { key: "culturePhotosCount", label: "Culture photos", to: "/culture", action: "Manage photos" },
+  { key: "careersCount", label: "Job openings", to: "/careers", action: "Manage openings" },
+  { key: "applicationsCount", label: "Job applications", to: "/job-applications", action: "View applications" },
+  { key: "usersCount", label: "Admin users", to: "/users", action: "Manage admins" },
 ];
 
 export default function Dashboard() {
@@ -58,10 +60,15 @@ export default function Dashboard() {
         </Link>
 
         {STATS.map((s) => (
-          <div key={s.key} className={`${card} p-6`}>
+          <Link
+            key={s.key}
+            to={s.to}
+            className={`${card} group p-6 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md`}
+          >
             <p className="text-sm font-medium text-muted">{s.label}</p>
             <p className="mt-2 text-4xl font-bold text-navy">{value(s.key)}</p>
-          </div>
+            <p className="mt-4 text-sm font-semibold text-brand group-hover:text-navy">{s.action} →</p>
+          </Link>
         ))}
       </div>
     </section>
