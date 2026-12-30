@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { createAdmin, getDashboard } from "../api.js";
+import { createAdmin, listAdmins } from "../api.js";
+import { formatDate } from "../format.js";
 import { btnPrimary, card, input } from "../ui.js";
 import { useAction, useApi } from "../useApi.js";
-import { ErrorBox, Field, PageHeader, SuccessBox } from "../components/Common.jsx";
+import { ErrorBox, Field, PageHeader, SuccessBox, Table } from "../components/Common.jsx";
 
 const EMPTY = { name: "", email: "", password: "", confirm: "" };
 
-// The backend can create admin accounts and count them; it has no endpoint that lists,
-// edits or deletes them.
+// Lists the admin accounts (name, email, created date) and creates new ones. The backend has no
+// endpoint that edits or deletes them.
 export default function Users() {
-  const stats = useApi(getDashboard, "users");
+  const admins = useApi(listAdmins, "users");
   const [values, setValues] = useState(EMPTY);
   const [created, setCreated] = useState("");
   const save = useAction();
@@ -27,7 +28,7 @@ export default function Users() {
     }
     setCreated(`Admin account created for ${values.email.trim()}. They can sign in now.`);
     setValues(EMPTY);
-    stats.reload();
+    admins.reload();
   };
 
   return (
@@ -37,8 +38,7 @@ export default function Users() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[18rem_1fr]">
         <div className={`${card} self-start p-6`}>
           <p className="text-sm font-medium text-muted">Admin accounts</p>
-          <p className="mt-2 text-4xl font-bold text-navy">{stats.data ? (stats.data.usersCount ?? 0).toLocaleString() : "–"}</p>
-          <ErrorBox className="mt-4">{stats.error}</ErrorBox>
+          <p className="mt-2 text-4xl font-bold text-navy">{admins.data ? admins.data.length.toLocaleString() : "–"}</p>
           <p className="mt-4 text-sm text-muted">
             Every account has full access. Forgotten passwords can be reset from the sign-in page.
           </p>
@@ -69,6 +69,25 @@ export default function Users() {
           </div>
         </form>
       </div>
+
+      <h2 className="mt-8 mb-4 text-lg font-bold text-navy">All admins</h2>
+      <ErrorBox className="mb-5">{admins.error}</ErrorBox>
+      <Table
+        head={["Name", "Email", "Created"]}
+        dim={admins.loading && !!admins.data}
+        empty={admins.data ? (admins.data.length ? null : "No admin accounts yet.") : admins.loading ? "Loading…" : null}
+      >
+        {admins.data?.map((u) => (
+          <tr key={u._id} className="transition-colors hover:bg-sky-tint/70">
+            <td className="px-5 py-4 font-semibold text-navy">
+              {u.name}
+              {u.isYou && <span className="ml-2 rounded-full bg-sky-soft px-2 py-0.5 text-xs font-semibold text-brand">You</span>}
+            </td>
+            <td className="px-5 py-4 text-sm text-navy/80">{u.email}</td>
+            <td className="px-5 py-4 text-sm whitespace-nowrap text-muted">{formatDate(u.createdAt)}</td>
+          </tr>
+        ))}
+      </Table>
     </section>
   );
 }

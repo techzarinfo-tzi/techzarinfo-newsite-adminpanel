@@ -69,6 +69,8 @@ export async function login(email, password) {
 }
 
 // Creates an admin account (needs a signed-in admin once the first account exists)
+// [{ _id, name, email, createdAt, isYou }], newest first
+export const listAdmins = () => request("/admin-users").then((r) => r.data);
 export const createAdmin = ({ name, email, password }) =>
   request("/store-register", json({ name, email, password }));
 
