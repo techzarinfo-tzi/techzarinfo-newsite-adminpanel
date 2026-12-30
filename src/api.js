@@ -71,6 +71,8 @@ export async function login(email, password) {
 // Creates an admin account (needs a signed-in admin once the first account exists)
 // [{ _id, name, email, createdAt, isYou }], newest first
 export const listAdmins = () => request("/admin-users").then((r) => r.data);
+// Not allowed for your own account or the last admin (the backend answers with a message)
+export const deleteAdmin = (adminId) => request(`/admin-users/${id(adminId)}/delete`, { method: "POST" });
 export const createAdmin = ({ name, email, password }) =>
   request("/store-register", json({ name, email, password }));
 

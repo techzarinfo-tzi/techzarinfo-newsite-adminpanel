@@ -1,19 +1,34 @@
 import { useState } from "react";
-import { createAdmin, listAdmins } from "../api.js";
+import { createAdmin, deleteAdmin, listAdmins } from "../api.js";
 import { formatDate } from "../format.js";
 import { btnPrimary, card, input } from "../ui.js";
 import { useAction, useApi } from "../useApi.js";
-import { ErrorBox, Field, PageHeader, SuccessBox, Table } from "../components/Common.jsx";
+import { ConfirmDelete, ErrorBox, Field, PageHeader, rowDelete, SuccessBox, Table } from "../components/Common.jsx";
 
 const EMPTY = { name: "", email: "", password: "", confirm: "" };
 
-// Lists the admin accounts (name, email, created date) and creates new ones. The backend has no
-// endpoint that edits or deletes them.
+// Lists, creates and deletes admin accounts. Your own account and the last remaining one can't be
+// deleted (the backend refuses too). There is no edit.
 export default function Users() {
   const admins = useApi(listAdmins, "users");
   const [values, setValues] = useState(EMPTY);
   const [created, setCreated] = useState("");
   const save = useAction();
+  const [deleting, setDeleting] = useState(null);
+  const [deleted, setDeleted] = useState("");
+  const del = useAction();
+  const canDelete = (u) => !u.isYou && (admins.data?.length ?? 0) > 1;
+
+  const confirmDelete = async () => {
+    try {
+      await del.run(() => deleteAdmin(deleting._id));
+    } catch {
+      return;
+    }
+    admins.setData((list) => list.filter((u) => u._id !== deleting._id));
+    setDeleted(`${deleting.name} (${deleting.email}) was deleted and can no longer sign in.`);
+    setDeleting(null);
+  };
 
   const change = (key) => (e) => setValues((v) => ({ ...v, [key]: e.target.value }));
 
@@ -72,8 +87,9 @@ export default function Users() {
 
       <h2 className="mt-8 mb-4 text-lg font-bold text-navy">All admins</h2>
       <ErrorBox className="mb-5">{admins.error}</ErrorBox>
+      <SuccessBox className="mb-5">{deleted}</SuccessBox>
       <Table
-        head={["Name", "Email", "Created"]}
+        head={["Name", "Email", "Created", ""]}
         dim={admins.loading && !!admins.data}
         empty={admins.data ? (admins.data.length ? null : "No admin accounts yet.") : admins.loading ? "Loading…" : null}
       >
@@ -85,9 +101,25 @@ export default function Users() {
             </td>
             <td className="px-5 py-4 text-sm text-navy/80">{u.email}</td>
             <td className="px-5 py-4 text-sm whitespace-nowrap text-muted">{formatDate(u.createdAt)}</td>
+            <td className="px-5 py-3 text-right whitespace-nowrap">
+              {canDelete(u) && (
+                <button type="button" className={rowDelete} onClick={() => { del.setError(""); setDeleted(""); setDeleting(u); }}>
+                  Delete
+                </button>
+              )}
+            </td>
           </tr>
         ))}
       </Table>
+
+      <ConfirmDelete
+        target={deleting}
+        label={deleting ? `${deleting.name} (${deleting.email})` : ""}
+        busy={del.busy}
+        error={del.error}
+        onCancel={() => setDeleting(null)}
+        onConfirm={confirmDelete}
+      />
     </section>
   );
 }
